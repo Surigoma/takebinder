@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/Surigoma/takebinder/compare/v0.4.1...v0.4.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** pin tar to 8.0.4 to clear the dependency audit ([#59](https://github.com/Surigoma/takebinder/issues/59)) ([784d42f](https://github.com/Surigoma/takebinder/commit/784d42f957b9ea5430a20d8dc2c3d462a56faabf))
+
 ## [0.4.1](https://github.com/Surigoma/takebinder/compare/v0.4.0...v0.4.1) (2026-10-24)
 
 
