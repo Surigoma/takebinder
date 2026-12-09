@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - main
+  # Rebuild and upload assets for a release that already exists (e.g. after a failed asset build).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build assets for (e.g. v0.4.2)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -21,21 +28,42 @@ jobs:
       issues: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_created: ${{ steps.dispatched.outputs.tag_name != '' && 'true' || steps.release.outputs.release_created }}
+      tag_name: ${{ steps.dispatched.outputs.tag_name || steps.release.outputs.tag_name }}
     steps:
       - id: release
+        if: github.event_name == 'push'
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
       # Pushes made with GITHUB_TOKEN do not fire pull_request workflows, so the release PR would
       # never get its required checks. workflow_dispatch is exempt from that rule.
+      # Best effort: a failure here must never block the release build below.
       - name: Run required checks on the release PR
-        if: steps.release.outputs.prs_created == 'true'
+        if: github.event_name == 'push' && steps.release.outputs.prs_created == 'true'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          RELEASE_PR: ${{ steps.release.outputs.pr }}
         run: |
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_BRANCH"
-          gh workflow run conventional-title.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_BRANCH"
+          head_branch="$(jq -r '.headBranchName // empty' <<<"$RELEASE_PR")"
+          if [ -z "$head_branch" ]; then
+            echo "::warning::release-please reported no PR head branch; skipping CI dispatch"
+            exit 0
+          fi
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$head_branch"
+          gh workflow run conventional-title.yml --repo "$GITHUB_REPOSITORY" --ref "$head_branch"
+      - id: dispatched
+        name: Validate requested release tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$REQUESTED_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must look like v1.2.3"
+            exit 1
+          fi
+          gh release view "$REQUESTED_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null
+          echo "tag_name=$REQUESTED_TAG" >> "$GITHUB_OUTPUT"
 
   build:
     needs: release_please
