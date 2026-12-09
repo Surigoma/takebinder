@@ -3,9 +3,12 @@ name: Conventional title
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  # release.yml dispatches this for release-please PRs, whose GITHUB_TOKEN pushes do not fire pull_request.
+  workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -18,5 +21,12 @@ jobs:
       - name: Validate pull request title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: >-
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            PR_TITLE="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$HEAD_BRANCH" --state open --json title --jq '.[0].title // ""')"
+            export PR_TITLE
+          fi
           node -e "if (!/^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9][a-z0-9._/-]*\))?!?: .+$/.test(process.env.PR_TITLE)) throw new Error('PR title must follow Conventional Commits')"

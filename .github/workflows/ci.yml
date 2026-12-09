@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  # release.yml dispatches this for release-please PRs, whose GITHUB_TOKEN pushes do not fire pull_request.
+  workflow_dispatch:
 
 permissions:
   contents: read
