@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/Surigoma/takebinder/compare/v0.4.2...v0.4.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** bump pinned tar to 8.1.9 for two new advisories ([#73](https://github.com/Surigoma/takebinder/issues/73)) ([b3ece95](https://github.com/Surigoma/takebinder/commit/b3ece95c4b1470e36a957b397cb8b66ff71b050f))
+
 ## [0.4.2](https://github.com/Surigoma/takebinder/compare/v0.4.1...v0.4.2) (2026-12-09)
 
 

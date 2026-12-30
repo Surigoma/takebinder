@@ -1,6 +1,6 @@
 {
   "name": "takebinder",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "Lossless GoPro chapter joiner with GPMF preservation",
   "main": "dist/main.js",
